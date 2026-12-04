@@ -1,6 +1,7 @@
 FROM php:7.4-apache
 
-RUN apt-get update \
+RUN find /etc/apt -name "*.list" -exec sed -i 's|http://deb.debian.org|http://archive.debian.org|g; s|http://security.debian.org|http://archive.debian.org|g; /bullseye-updates/d' {} + \
+    && apt-get -o Acquire::Check-Valid-Until=false update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends mariadb-server \
     && rm -rf /var/lib/apt/lists/* \
     && cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini \
@@ -24,6 +25,7 @@ RUN cp /var/www/html/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh \
 # Pre-seed built-in MariaDB with hotelms.sql for zero-config ephemeral preview/demo
 RUN mkdir -p /var/run/mysqld \
     && chown -R mysql:mysql /var/run/mysqld /var/lib/mysql \
+    && ([ -d /var/lib/mysql/mysql ] || mysql_install_db --user=mysql --datadir=/var/lib/mysql >/dev/null) \
     && mysqld --user=mysql --datadir=/var/lib/mysql --bind-address=127.0.0.1 --port=3306 & \
     pid=$! \
     && for i in $(seq 1 30); do mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null && break; sleep 0.5; done \
