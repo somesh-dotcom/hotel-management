@@ -1,6 +1,9 @@
 FROM php:7.4-apache
 
-RUN cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini \
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends mariadb-server \
+    && rm -rf /var/lib/apt/lists/* \
+    && cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini \
     && docker-php-ext-install mysqli pdo_mysql \
     && a2enmod rewrite headers \
     && echo "ServerName localhost" >> /etc/apache2/apache2.conf
@@ -13,6 +16,21 @@ RUN sed -i 's/Listen 80/Listen ${PORT}/g' /etc/apache2/ports.conf \
 WORKDIR /var/www/html
 COPY . /var/www/html/
 
-RUN chown -R www-data:www-data /var/www/html
+RUN cp /var/www/html/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh \
+    && sed -i 's/\r$//' /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh \
+    && chown -R www-data:www-data /var/www/html
+
+# Pre-seed built-in MariaDB with hotelms.sql for zero-config ephemeral preview/demo
+RUN mkdir -p /var/run/mysqld \
+    && chown -R mysql:mysql /var/run/mysqld /var/lib/mysql \
+    && mysqld --user=mysql --datadir=/var/lib/mysql --bind-address=127.0.0.1 --port=3306 & \
+    pid=$! \
+    && for i in $(seq 1 30); do mysqladmin ping -h 127.0.0.1 --silent 2>/dev/null && break; sleep 0.5; done \
+    && mysql -u root -e "CREATE DATABASE IF NOT EXISTS hotelms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; ALTER USER 'root'@'localhost' IDENTIFIED VIA mysql_native_password USING PASSWORD(''); CREATE USER IF NOT EXISTS 'root'@'127.0.0.1' IDENTIFIED BY ''; GRANT ALL PRIVILEGES ON *.* TO 'root'@'127.0.0.1' WITH GRANT OPTION; FLUSH PRIVILEGES;" \
+    && mysql -u root hotelms < "/var/www/html/DATABASE FILE/hotelms.sql" \
+    && mysqladmin -u root shutdown \
+    && wait "$pid"
 
 EXPOSE 80
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
