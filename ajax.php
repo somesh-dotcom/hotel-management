@@ -3,24 +3,31 @@ include_once 'db.php';
 session_start();
 
 if (isset($_POST['login'])) {
-    $email = $_POST['email'];
-    $password = $_POST['password'];
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $rawPassword = (string) ($_POST['password'] ?? '');
 
-    if (!$email && !$password) {
+    if ($email === '' || $rawPassword === '') {
         header('Location:login.php?empty');
-    } else {
-        $password = md5($password);
-        $query = "SELECT * FROM user WHERE username = '$email' OR email='$email' AND password='$password'";
-        $result = mysqli_query($connection, $query);
-        if (mysqli_num_rows($result) == 1) {
-            $user = mysqli_fetch_assoc($result);
-            $_SESSION['username'] = $user['username'];
-            $_SESSION['user_id'] = $user['id'];
-            header('Location:index.php?dashboard');
-        } else {
-            header('Location:login.php?loginE');
-        }
+        exit;
     }
+
+    $passwordHash = md5($rawPassword);
+    $stmt = mysqli_prepare($connection, "SELECT id, username FROM `user` WHERE (`username` = ? OR `email` = ?) AND `password` = ? LIMIT 1");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, 'sss', $email, $email, $passwordHash);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_bind_result($stmt, $userId, $username);
+        if (mysqli_stmt_fetch($stmt)) {
+            mysqli_stmt_close($stmt);
+            $_SESSION['username'] = $username;
+            $_SESSION['user_id'] = $userId;
+            header('Location:index.php?dashboard');
+            exit;
+        }
+        mysqli_stmt_close($stmt);
+    }
+    header('Location:login.php?loginE');
+    exit;
 }
 
 if (isset($_POST['add_room'])) {

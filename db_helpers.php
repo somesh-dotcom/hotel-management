@@ -133,3 +133,29 @@ function hotelms_bootstrap_schema_if_empty(mysqli $conn): void
         } while (mysqli_more_results($conn) && mysqli_next_result($conn));
     }
 }
+
+/**
+ * Ensure the default admin login exists in the user table.
+ */
+function hotelms_ensure_admin_user(mysqli $conn): void
+{
+    $check = @mysqli_query($conn, "SELECT id FROM `user` WHERE `username` = 'admin' LIMIT 1");
+    if ($check) {
+        $exists = mysqli_num_rows($check) > 0;
+        mysqli_free_result($check);
+        if ($exists) {
+            return;
+        }
+    }
+
+    $hash = md5('admin123');
+    $stmt = @mysqli_prepare($conn, "INSERT INTO `user` (`name`, `username`, `email`, `password`) VALUES (?, ?, ?, ?)");
+    if ($stmt) {
+        $name = 'Admin';
+        $username = 'admin';
+        $email = 'admin@hotelms.com';
+        mysqli_stmt_bind_param($stmt, 'ssss', $name, $username, $email, $hash);
+        @mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+}

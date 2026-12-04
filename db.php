@@ -39,6 +39,7 @@ if ($connected) {
     mysqli_set_charset($connection, 'utf8mb4');
     @mysqli_query($connection, "SET SESSION sql_mode = ''");
     hotelms_bootstrap_schema_if_empty($connection);
+    hotelms_ensure_admin_user($connection);
 
     if (session_status() === PHP_SESSION_NONE) {
         ini_set('session.cookie_httponly', '1');
