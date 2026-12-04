@@ -1,5 +1,6 @@
 <?php
 include_once 'db.php';
+require_once __DIR__ . '/auth_cookie.php';
 session_start();
 
 if (isset($_POST['login'])) {
@@ -21,6 +22,7 @@ if (isset($_POST['login'])) {
             mysqli_stmt_close($stmt);
             $_SESSION['username'] = $username;
             $_SESSION['user_id'] = $userId;
+            hotelms_set_auth_cookie((int) $userId, (string) $username);
             header('Location:index.php?dashboard');
             exit;
         }

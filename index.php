@@ -1,11 +1,18 @@
 <?php
 include_once "db.php";
+require_once __DIR__ . "/auth_cookie.php";
 session_start();
-if (isset($_SESSION['user_id'])){
-    $user_id = $_SESSION['user_id'];
+if (hotelms_restore_session_from_cookie($connection)){
+    $user_id = (int) $_SESSION['user_id'];
     $userQuery = "SELECT * FROM user WHERE id = '$user_id'";
     $result = mysqli_query($connection, $userQuery);
     $user = mysqli_fetch_assoc($result);
+    if (!$user) {
+        hotelms_clear_auth_cookie();
+        $_SESSION = [];
+        header('Location:login.php');
+        exit;
+    }
 }else{
     header('Location:login.php');
     exit;
