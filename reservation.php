@@ -194,7 +194,7 @@ if (isset($_GET['room_id'])){
 
     <div class="row">
         <div class="col-sm-12">
-            <p class="back-link">Developed By Prem Chand Saini</p>
+            <p class="back-link">Developed By Somesh Kumar</p>
         </div>
     </div>
 
